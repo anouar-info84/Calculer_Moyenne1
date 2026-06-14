@@ -1,0 +1,815 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Calculateur de Moyenne</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=DM+Serif+Display&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #F0F4FF;
+      --surface: #FFFFFF;
+      --primary: #2D5BFF;
+      --primary-dark: #1A40D4;
+      --primary-light: #EEF2FF;
+      --green: #276749;
+      --green-light: #F0FFF4;
+      --green-border: #9AE6B4;
+      --text: #0F1A3E;
+      --muted: #6B7A99;
+      --border: #D9E2FF;
+      --error: #E53E3E;
+      --error-bg: #FFF5F5;
+      --radius: 16px;
+      --radius-sm: 10px;
+      --shadow-md: 0 8px 32px rgba(45,91,255,.12);
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      color: var(--text);
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      top: -200px; right: -200px;
+      width: 600px; height: 600px;
+      background: radial-gradient(circle, rgba(45,91,255,.08) 0%, transparent 70%);
+      pointer-events: none;
+    }
+    body::after {
+      content: '';
+      position: fixed;
+      bottom: -150px; left: -150px;
+      width: 500px; height: 500px;
+      background: radial-gradient(circle, rgba(99,152,255,.07) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 500px;
+      position: relative;
+      z-index: 1;
+    }
+
+    /* ── Header ── */
+    .header {
+      text-align: center;
+      margin-bottom: 32px;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--primary-light);
+      color: var(--primary);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+      padding: 6px 14px;
+      border-radius: 100px;
+      margin-bottom: 14px;
+    }
+    h1 {
+      font-family: 'DM Serif Display', serif;
+      font-size: clamp(26px, 5vw, 36px);
+      font-weight: 400;
+      color: var(--text);
+      line-height: 1.15;
+      margin-bottom: 8px;
+    }
+    .subtitle {
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    /* ── Card ── */
+    .card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 32px;
+      box-shadow: var(--shadow-md);
+      border: 1px solid rgba(45,91,255,.06);
+    }
+
+    /* ── Config Google Sheets ── */
+    .gs-config {
+      background: linear-gradient(135deg, #EEF2FF 0%, #F5F0FF 100%);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 16px 18px;
+      margin-bottom: 24px;
+    }
+    .gs-config-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--primary);
+      letter-spacing: .03em;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+    .gs-config-title svg { flex-shrink: 0; }
+    .gs-url-wrap {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .gs-url-input {
+      flex: 1;
+      padding: 10px 14px;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      font-size: 13px;
+      font-family: 'Inter', sans-serif;
+      color: var(--text);
+      background: #fff;
+      outline: none;
+      transition: border-color .2s, box-shadow .2s;
+    }
+    .gs-url-input:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(45,91,255,.1);
+    }
+    .gs-url-input.saved {
+      border-color: var(--green-border);
+      background: var(--green-light);
+    }
+    .btn-save-url {
+      padding: 10px 16px;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      font-family: 'Inter', sans-serif;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background .2s, transform .15s;
+      flex-shrink: 0;
+    }
+    .btn-save-url:hover { background: var(--primary-dark); transform: translateY(-1px); }
+    .gs-status {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 8px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--muted);
+      min-height: 18px;
+    }
+    .gs-status.ok  { color: var(--green); }
+    .gs-status.warn { color: #B7791F; }
+    .gs-hint {
+      margin-top: 8px;
+      font-size: 11.5px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+    .gs-hint a { color: var(--primary); text-decoration: none; }
+    .gs-hint a:hover { text-decoration: underline; }
+
+    /* ── Inputs notes ── */
+    .input-group { margin-bottom: 18px; }
+    label {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      letter-spacing: .05em;
+      text-transform: uppercase;
+      margin-bottom: 7px;
+    }
+    label svg { color: var(--primary); }
+    .input-wrap { position: relative; }
+    input[type="number"] {
+      width: 100%;
+      padding: 13px 18px 13px 46px;
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-size: 16px;
+      font-family: 'Inter', sans-serif;
+      font-weight: 500;
+      color: var(--text);
+      background: #FAFBFF;
+      outline: none;
+      transition: border-color .2s, box-shadow .2s, background .2s;
+      -moz-appearance: textfield;
+    }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; }
+    input[type="number"]:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 4px rgba(45,91,255,.1);
+      background: #fff;
+    }
+    input[type="number"].error {
+      border-color: var(--error);
+      box-shadow: 0 0 0 4px rgba(229,62,62,.08);
+      background: var(--error-bg);
+    }
+    .input-icon {
+      position: absolute;
+      left: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--muted);
+      pointer-events: none;
+      transition: color .2s;
+    }
+    .input-wrap:focus-within .input-icon { color: var(--primary); }
+    .hint { font-size: 11.5px; color: var(--muted); margin-top: 4px; }
+
+    /* ── Erreur ── */
+    .error-msg {
+      display: none;
+      align-items: center;
+      gap: 6px;
+      background: var(--error-bg);
+      border: 1px solid rgba(229,62,62,.25);
+      color: var(--error);
+      font-size: 13px;
+      font-weight: 500;
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      margin-bottom: 16px;
+      animation: slideDown .25s ease;
+    }
+    .error-msg.show { display: flex; }
+
+    /* ── Divider ── */
+    .divider { height: 1px; background: var(--border); margin: 22px 0; }
+
+    /* ── Bouton Calculer ── */
+    .btn-calc {
+      width: 100%;
+      padding: 14px;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: var(--radius-sm);
+      font-size: 15px;
+      font-family: 'Inter', sans-serif;
+      font-weight: 600;
+      letter-spacing: .02em;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: background .2s, transform .15s, box-shadow .2s;
+      box-shadow: 0 4px 16px rgba(45,91,255,.3);
+    }
+    .btn-calc:hover {
+      background: var(--primary-dark);
+      transform: translateY(-1px);
+      box-shadow: 0 6px 20px rgba(45,91,255,.38);
+    }
+    .btn-calc:active { transform: translateY(0); }
+
+    /* ── Résultat ── */
+    .result {
+      margin-top: 26px;
+      display: none;
+      animation: fadeUp .4s cubic-bezier(.22,1,.36,1);
+    }
+    .result.show { display: block; }
+
+    .result-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .result-header h2 {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      letter-spacing: .05em;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+    .result-header .line { flex: 1; height: 1px; background: var(--border); }
+
+    .result-table {
+      background: var(--primary-light);
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+    .result-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 13px 18px;
+      border-bottom: 1px solid var(--border);
+    }
+    .result-row:last-child { border-bottom: none; }
+    .row-label {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-size: 14px;
+      color: var(--muted);
+      font-weight: 500;
+    }
+    .row-label svg { color: var(--primary); }
+    .row-value { font-size: 15px; font-weight: 700; color: var(--text); }
+    .result-row.avg { background: var(--primary); }
+    .result-row.avg .row-label { color: rgba(255,255,255,.8); }
+    .result-row.avg .row-label svg { color: #fff; }
+    .result-row.avg .row-value { color: #fff; font-size: 20px; }
+
+    .appreciation-wrap {
+      margin-top: 14px;
+      border-radius: var(--radius-sm);
+      padding: 15px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border: 1.5px solid transparent;
+    }
+    .appr-label { font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; opacity: .7; }
+    .appr-value { font-size: 17px; font-weight: 700; }
+
+    .appr-fail      { background:#FFF5F5; border-color:#FEB2B2; color:#C53030; }
+    .appr-passable  { background:#FFFAF0; border-color:#FAD08A; color:#B7791F; }
+    .appr-assez     { background:#F0FFF4; border-color:#9AE6B4; color:#276749; }
+    .appr-bien      { background:#E6FFFA; border-color:#81E6D9; color:#285E61; }
+    .appr-tres-bien { background:#EBF8FF; border-color:#90CDF4; color:#2B6CB0; }
+    .appr-excellent { background:#FAF5FF; border-color:#D6BCFA; color:#553C9A; }
+
+    /* ── Bouton enregistrer ── */
+    .btn-sheet {
+      margin-top: 14px;
+      width: 100%;
+      padding: 13px;
+      background: #fff;
+      color: var(--green);
+      border: 1.5px solid var(--green-border);
+      border-radius: var(--radius-sm);
+      font-size: 14px;
+      font-family: 'Inter', sans-serif;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: background .2s, transform .15s, box-shadow .2s;
+      box-shadow: 0 2px 8px rgba(39,103,73,.1);
+    }
+    .btn-sheet:hover:not(:disabled) {
+      background: var(--green-light);
+      transform: translateY(-1px);
+      box-shadow: 0 4px 14px rgba(39,103,73,.18);
+    }
+    .btn-sheet:active:not(:disabled) { transform: translateY(0); }
+    .btn-sheet:disabled {
+      opacity: .45;
+      cursor: not-allowed;
+    }
+
+    /* ── Toast ── */
+    #toast {
+      position: fixed;
+      bottom: 28px;
+      left: 50%;
+      transform: translateX(-50%) translateY(100px);
+      padding: 12px 22px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 600;
+      color: #fff;
+      box-shadow: 0 8px 24px rgba(0,0,0,.2);
+      transition: transform .35s cubic-bezier(.22,1,.36,1);
+      z-index: 9999;
+      white-space: nowrap;
+      pointer-events: none;
+    }
+    #toast.show { transform: translateX(-50%) translateY(0); }
+
+    /* ── Footer ── */
+    footer {
+      margin-top: 20px;
+      text-align: center;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    /* ── Animations ── */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(14px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes slideDown {
+      from { opacity: 0; transform: translateY(-6px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    @media (max-width: 480px) {
+      .card { padding: 22px 18px; }
+      .gs-url-wrap { flex-direction: column; }
+      .btn-save-url { width: 100%; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+
+  <!-- ── En-tête ── -->
+  <div class="header">
+    <div class="badge">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+        <path d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L8.91 8.26L12 2Z"/>
+      </svg>
+      Gestion Scolaire
+    </div>
+    <h1>Calculateur<br>de Moyenne</h1>
+    <p class="subtitle">Saisissez deux notes pour obtenir la moyenne, l'appréciation<br>et les enregistrer automatiquement dans Google Sheets.</p>
+  </div>
+
+  <div class="card">
+
+    <!-- ── Configuration Google Sheets ── -->
+    <div class="gs-config">
+      <div class="gs-config-title">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+          <polyline points="14 2 14 8 20 8"/>
+          <line x1="16" y1="13" x2="8" y2="13"/>
+          <line x1="16" y1="17" x2="8" y2="17"/>
+          <polyline points="10 9 9 9 8 9"/>
+        </svg>
+        Connexion Google Sheets
+      </div>
+
+      <div class="gs-url-wrap">
+        <input
+          type="url"
+          id="gsUrl"
+          class="gs-url-input"
+          placeholder="https://script.google.com/macros/s/…/exec"
+        />
+        <button class="btn-save-url" onclick="saveUrl()">Connecter</button>
+      </div>
+
+      <div class="gs-status" id="gsStatus">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/>
+        </svg>
+        Aucune URL configurée
+      </div>
+
+      <p class="gs-hint">
+        ① Ouvrez votre Google Sheet → <strong>Extensions → Apps Script</strong><br>
+        ② Collez le script <code>doPost</code> fourni → <strong>Déployer → Application Web</strong><br>
+        ③ Copiez l'URL de déploiement et collez-la ci-dessus.<br>
+        <a href="https://developers.google.com/apps-script/guides/web" target="_blank" rel="noopener">
+          ↗ Documentation Apps Script
+        </a>
+      </p>
+    </div>
+
+    <!-- ── Note 1 ── -->
+    <div class="input-group">
+      <label for="note1">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 12h6M9 8h6M9 16h4"/>
+        </svg>
+        Note 1
+      </label>
+      <div class="input-wrap">
+        <svg class="input-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/>
+        </svg>
+        <input type="number" id="note1" placeholder="0 — 20" min="0" max="20" step="0.01" />
+      </div>
+      <p class="hint">Valeur entre 0 et 20</p>
+    </div>
+
+    <!-- ── Note 2 ── -->
+    <div class="input-group">
+      <label for="note2">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 12h6M9 8h6M9 16h4"/>
+        </svg>
+        Note 2
+      </label>
+      <div class="input-wrap">
+        <svg class="input-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/>
+        </svg>
+        <input type="number" id="note2" placeholder="0 — 20" min="0" max="20" step="0.01" />
+      </div>
+      <p class="hint">Valeur entre 0 et 20</p>
+    </div>
+
+    <!-- ── Message d'erreur ── -->
+    <div class="error-msg" id="errorMsg">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+        <circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/>
+      </svg>
+      <span id="errorText"></span>
+    </div>
+
+    <!-- ── Bouton Calculer ── -->
+    <button class="btn-calc" id="btnCalc" onclick="calculate()">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+        <rect x="4" y="4" width="16" height="16" rx="3"/>
+        <path d="M9 9h.01M12 9h.01M15 9h.01M9 12h6M9 15h4"/>
+      </svg>
+      Calculer la moyenne
+    </button>
+
+    <!-- ── Zone résultat ── -->
+    <div class="result" id="result">
+      <div class="divider"></div>
+
+      <div class="result-header">
+        <h2>Résultat</h2>
+        <div class="line"></div>
+      </div>
+
+      <div class="result-table">
+        <div class="result-row">
+          <span class="row-label">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+              <polyline points="14 2 14 8 20 8"/>
+            </svg>
+            Note 1
+          </span>
+          <span class="row-value" id="resNote1">—</span>
+        </div>
+        <div class="result-row">
+          <span class="row-label">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+              <polyline points="14 2 14 8 20 8"/>
+            </svg>
+            Note 2
+          </span>
+          <span class="row-value" id="resNote2">—</span>
+        </div>
+        <div class="result-row avg">
+          <span class="row-label">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="4" y1="9" x2="20" y2="9"/><line x1="4" y1="15" x2="20" y2="15"/>
+              <line x1="10" y1="3" x2="8" y2="21"/><line x1="16" y1="3" x2="14" y2="21"/>
+            </svg>
+            Moyenne
+          </span>
+          <span class="row-value" id="resMoyenne">—</span>
+        </div>
+      </div>
+
+      <div class="appreciation-wrap" id="appreciationWrap">
+        <span class="appr-label">Appréciation</span>
+        <span class="appr-value" id="appreciationText">—</span>
+      </div>
+
+      <!-- Bouton enregistrer dans Google Sheets -->
+      <button class="btn-sheet" id="btnSheet" onclick="saveToSheet()" disabled>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
+          <polyline points="17 21 17 13 7 13 7 21"/>
+          <polyline points="7 3 7 8 15 8"/>
+        </svg>
+        Enregistrer dans Google Sheets
+      </button>
+    </div><!-- /result -->
+
+  </div><!-- /card -->
+
+  <footer>Application de gestion scolaire &nbsp;·&nbsp; Notes sur 20</footer>
+</div><!-- /container -->
+
+<!-- Toast notification -->
+<div id="toast"></div>
+
+<script>
+  /* ════════════════════════════════════════
+     État global
+  ════════════════════════════════════════ */
+  const input1   = document.getElementById('note1');
+  const input2   = document.getElementById('note2');
+  const btnSheet = document.getElementById('btnSheet');
+  const gsStatus = document.getElementById('gsStatus');
+
+  let lastResult  = null;   // dernier calcul { note1, note2, moyenne, appreciation }
+  let sheetUrl    = '';     // URL Apps Script validée
+  let toastTimer  = null;
+
+  // Restaurer l'URL sauvegardée (localStorage si disponible)
+  try {
+    const stored = localStorage.getItem('gs_apps_script_url');
+    if (stored) {
+      document.getElementById('gsUrl').value = stored;
+      setUrlStatus(stored);
+    }
+  } catch(_) {}
+
+  /* ── Entrée clavier ── */
+  [input1, input2].forEach(el => {
+    el.addEventListener('keydown', e => { if (e.key === 'Enter') calculate(); });
+    el.addEventListener('input',   () => { el.classList.remove('error'); hideError(); });
+  });
+
+  /* ════════════════════════════════════════
+     Configuration URL Google Sheets
+  ════════════════════════════════════════ */
+  function saveUrl() {
+    const val = document.getElementById('gsUrl').value.trim();
+    if (!val) {
+      showToast('⚠️ Veuillez coller l\'URL Apps Script.', 'warn');
+      return;
+    }
+    if (!val.startsWith('https://script.google.com/macros/s/')) {
+      showToast('❌ URL invalide. Elle doit commencer par https://script.google.com/macros/s/', 'error');
+      return;
+    }
+    sheetUrl = val;
+    try { localStorage.setItem('gs_apps_script_url', val); } catch(_) {}
+    setUrlStatus(val);
+    showToast('✅ URL Google Sheets enregistrée !', 'success');
+  }
+
+  function setUrlStatus(url) {
+    if (url && url.startsWith('https://script.google.com/macros/s/')) {
+      sheetUrl = url;
+      document.getElementById('gsUrl').classList.add('saved');
+      gsStatus.className = 'gs-status ok';
+      gsStatus.innerHTML = `
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+          <polyline points="20 6 9 17 4 12"/>
+        </svg>
+        Connecté — prêt à enregistrer`;
+    } else {
+      gsStatus.className = 'gs-status warn';
+      gsStatus.innerHTML = `
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/>
+        </svg>
+        Aucune URL configurée`;
+    }
+  }
+
+  /* ════════════════════════════════════════
+     Calcul
+  ════════════════════════════════════════ */
+  function showError(msg) {
+    const box = document.getElementById('errorMsg');
+    document.getElementById('errorText').textContent = msg;
+    box.classList.add('show');
+  }
+  function hideError() {
+    document.getElementById('errorMsg').classList.remove('show');
+  }
+
+  function getAppreciation(avg) {
+    if (avg < 10) return { text: 'Échec',      cls: 'appr-fail'      };
+    if (avg < 12) return { text: 'Passable',   cls: 'appr-passable'  };
+    if (avg < 14) return { text: 'Assez bien', cls: 'appr-assez'     };
+    if (avg < 16) return { text: 'Bien',       cls: 'appr-bien'      };
+    if (avg < 18) return { text: 'Très bien',  cls: 'appr-tres-bien' };
+    return               { text: 'Excellent',  cls: 'appr-excellent' };
+  }
+
+  function fmt(n) {
+    return parseFloat(n.toFixed(2)).toString().replace('.', ',') + ' / 20';
+  }
+
+  function calculate() {
+    const v1 = input1.value.trim();
+    const v2 = input2.value.trim();
+    hideError();
+    btnSheet.disabled = true;
+    lastResult = null;
+
+    if (v1 === '' || v2 === '') {
+      showError('Veuillez remplir les deux champs avant de calculer.');
+      if (v1 === '') input1.classList.add('error');
+      if (v2 === '') input2.classList.add('error');
+      return;
+    }
+
+    const n1 = parseFloat(v1);
+    const n2 = parseFloat(v2);
+    const outOfRange = [];
+    if (isNaN(n1) || n1 < 0 || n1 > 20) { input1.classList.add('error'); outOfRange.push('Note 1'); }
+    if (isNaN(n2) || n2 < 0 || n2 > 20) { input2.classList.add('error'); outOfRange.push('Note 2'); }
+
+    if (outOfRange.length) {
+      showError(`${outOfRange.join(' et ')} : la valeur doit être comprise entre 0 et 20.`);
+      return;
+    }
+
+    const avg  = (n1 + n2) / 2;
+    const appr = getAppreciation(avg);
+
+    document.getElementById('resNote1').textContent   = fmt(n1);
+    document.getElementById('resNote2').textContent   = fmt(n2);
+    document.getElementById('resMoyenne').textContent = fmt(avg);
+
+    const apprWrap = document.getElementById('appreciationWrap');
+    apprWrap.className = 'appreciation-wrap ' + appr.cls;
+    document.getElementById('appreciationText').textContent = appr.text;
+
+    const res = document.getElementById('result');
+    res.classList.remove('show');
+    void res.offsetWidth;
+    res.classList.add('show');
+
+    lastResult = { note1: n1, note2: n2, moyenne: parseFloat(avg.toFixed(2)), appreciation: appr.text };
+    btnSheet.disabled = false;
+  }
+
+  /* ════════════════════════════════════════
+     Enregistrement Google Sheets
+  ════════════════════════════════════════ */
+  async function saveToSheet() {
+    if (!sheetUrl) {
+      showToast('⚠️ Veuillez d\'abord configurer l\'URL Apps Script.', 'warn');
+      document.getElementById('gsUrl').focus();
+      return;
+    }
+    if (!lastResult) {
+      showToast('⚠️ Calculez d\'abord la moyenne.', 'warn');
+      return;
+    }
+
+    // État chargement
+    btnSheet.disabled  = true;
+    btnSheet.innerHTML = `
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+           style="animation:spin .7s linear infinite">
+        <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83
+                 M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/>
+      </svg>
+      Enregistrement en cours…`;
+
+    try {
+      // mode no-cors obligatoire avec Google Apps Script (déploiement public)
+      await fetch(sheetUrl, {
+        method:  'POST',
+        mode:    'no-cors',
+        headers: { 'Content-Type': 'application/json' },
+        body:    JSON.stringify(lastResult)
+      });
+      // no-cors ne retourne pas de corps lisible → on considère la requête réussie
+      showToast('✅ Données enregistrées dans Google Sheets !', 'success');
+    } catch (err) {
+      showToast('❌ Erreur réseau : ' + err.message, 'error');
+      btnSheet.disabled = false;
+    } finally {
+      btnSheet.innerHTML = `
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
+          <polyline points="17 21 17 13 7 13 7 21"/>
+          <polyline points="7 3 7 8 15 8"/>
+        </svg>
+        Enregistrer dans Google Sheets`;
+      btnSheet.disabled = false;
+    }
+  }
+
+  /* ════════════════════════════════════════
+     Toast notifications
+  ════════════════════════════════════════ */
+  function showToast(message, type = 'success') {
+    const colors = { success: '#276749', error: '#C53030', warn: '#B7791F' };
+    const toast  = document.getElementById('toast');
+    toast.textContent       = message;
+    toast.style.background  = colors[type] || colors.success;
+    toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove('show'), 3800);
+  }
+</script>
+
+</body>
+</html>
